@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ultimate Responsive Image Gallery</title>
+  <style>
+    :root {
+      --primary-color: #009688;
+      --primary-color-dark: #00796b;
+      --text-color: white;
+      --bg-color: #e0f2f1;
+      --btn-gradient: linear-gradient(135deg, #00bfa5, #004d40);
+    }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 20px;
+      background: var(--bg-color);
+      color: #004d40;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: var(--primary-color-dark);
+    }
+    /* Controls wrapper */
+    .controls {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+    .controls button {
+      background: var(--btn-gradient);
+      border: none;
+      color: var(--text-color);
+      padding: 10px 20px;
+      margin: 0 5px 10px;
+      cursor: pointer;
+      font-size: 16px;
+      border-radius: 34px;
+      transition: background 0.4s ease;
+      box-shadow: 0 6px 10px rgb(0 121 107 / 0.5);
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    .controls button:hover, .controls button.active {
+      background: var(--primary-color-dark);
+      box-shadow: 0 8px 16px rgb(0 77 64 / 0.8);
+    }
+    .search-bar {
+      margin-bottom: 15px;
+    }
+    .search-bar input {
+      padding: 10px 15px;
+      border-radius: 25px;
+      border: 2px solid var(--primary-color);
+      width: 280px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.3s ease;
+    }
+    .search-bar input:focus {
+      border-color: var(--primary-color-dark);
+    }
+
+    /* Gallery grid */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+    }
+    .gallery-item {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgb(0 0 0 / 0.1);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      background: white;
+    }
+    .gallery-item:hover {
+      transform: scale(1.07);
+      box-shadow: 0 6px 30px rgb(0 0 0 / 0.25);
+    }
+    .gallery-item img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      display: block;
+      border-radius: 12px;
+      transition: filter 0.3s ease, transform 0.3s ease;
+      filter: brightness(1);
+    }
+    .gallery-item:hover img {
+      filter: brightness(0.8);
+      transform: scale(1.1);
+    }
+    .caption {
+      position: absolute;
+      bottom: 8px;
+      left: 12px;
+      color: white;
+      font-weight: 600;
+      text-shadow: 1px 1px 5px rgba(0,0,0,0.75);
+      pointer-events: none;
+      font-size: 14px;
+      max-width: 90%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Lightbox */
+    #lightboxOverlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.95);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      flex-direction: column;
+      padding: 20px;
+    }
+    #lightboxOverlay.active {
+      display: flex;
+    }
+    #lightboxImage {
+      max-width: 90vw;
+      max-height: 70vh;
+      border-radius: 14px;
+      box-shadow: 0 0 40px var(--primary-color);
+      object-fit: contain;
+      filter: var(--color-filter, none);
+      transition: filter 0.5s ease;
+      user-select: none;
+    }
+    #lightboxCaption {
+      margin-top: 12px;
+      color: #b2dfdb;
+      font-size: 20px;
+      text-align: center;
+      user-select: none;
+    }
+    #imageInfo {
+      font-size: 14px;
+      color: #80cbc4;
+      margin-top: 5px;
+      user-select: none;
+    }
+    /* Navigation buttons */
+    .lightbox-nav, #closeBtn, #fullscreenBtn, #downloadBtn {
+      position: absolute;
+      top: 50%;
+      font-size: 48px;
+      color: var(--primary-color);
+      background: rgba(255 255 255 / 0.15);
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      line-height: 60px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transform: translateY(-50%);
+      transition: background 0.3s ease, color 0.3s ease;
+      z-index: 10001;
+      box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    }
+    .lightbox-nav:hover, #closeBtn:hover, #fullscreenBtn:hover, #downloadBtn:hover {
+      background: var(--primary-color);
+      color: white;
+      box-shadow: 0 8px 20px rgba(0,0,0,.6);
+    }
+    #prevBtn { left: 25px; }
+    #nextBtn { right: 25px; }
+    #closeBtn {
+      top: 20px;
+      right: 25px;
+      font-size: 36px;
+      transform: none;
+    }
+    #fullscreenBtn {
+      top: 20px;
+      right: 100px;
+      font-size: 30px;
+      transform: none;
+      width: 48px; height: 48px; line-height: 48px;
+    }
+    #downloadBtn {
+      top: 20px;
+      right: 155px;
+      font-size: 30px;
+      transform: none;
+      width: 48px; height: 48px; line-height: 48px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .gallery-item img {
+        height: 120px;
+      }
+      .controls button {
+        padding: 6px 15px;
+        font-size: 14px;
+      }
+      #lightboxImage {
+        max-height: 50vh;
+      }
+      #lightboxCaption {
+        font-size: 16px;
+      }
+      #imageInfo {
+        font-size: 12px;
+      }
+    }
+    .controls{
+      display: block;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    body.dark-mode {
+  background: #121212;
+  color: #cfd8dc;
+}
+body.dark-mode .gallery-item {
+  background: #1e1e1e;
+  box-shadow: 0 2px 12px #222;
+}
+body.dark-mode .controls button {
+  background: #37474f;
+  color: #eceff1;
+  box-shadow: none;
+}
+
+  </style>
+</head>
+<body>
+  <h1>Ultimate Responsive Image Gallery</h1>
+
+  <div class="search-bar controls">
+    <input type="text" id="searchInput" placeholder="Search images by title..." aria-label="Search images"/>
+  </div>
+
+  <div class="controls filter-btns" role="group" aria-label="Category Filters">
+    <button class="active" data-filter="all">All</button>
+    <button data-filter="nature">Nature</button>
+    <button data-filter="architecture">Architecture</button>
+    <button data-filter="animals">Animals</button>
+    <button data-filter="technology">Technology</button>
+    <button data-filter="people">People</button>
+    
+  </div>
+  <div class="controls">
+    <button id="slideshowBtn" title="Play Slideshow" aria-pressed="false">▶</button>
+    <button id="darkModeBtn" title="Toggle Dark Mode">🌓</button>
+    <button id="helpBtn" title="Help">❓</button>
+    </div>
+
+  
+  <div class="controls">
+    <button id="randomizeBtn">Randomize Gallery</button>
+  </div>
+
+  <div class="gallery" id="gallery" aria-live="polite">
+    <!-- Existing + 20 new images -->
+    <!-- Only showing partial image items for brevity, full list in script below -->
+  </div>
+
+  <!-- Lightbox overlay -->
+  <div id="lightboxOverlay" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption" aria-describedby="imageInfo">
+    <span id="closeBtn" title="Close" role="button" aria-label="Close Lightbox">&#10006;</span>
+    <span id="prevBtn" class="lightbox-nav" title="Previous" role="button" aria-label="Previous Image">&#10094;</span>
+    <img id="lightboxImage" src="" alt="Expanded View" />
+    <span id="nextBtn" class="lightbox-nav" title="Next" role="button" aria-label="Next Image">&#10095;</span>
+    <div id="lightboxCaption"></div>
+    <div id="imageInfo"></div>
+    <span id="fullscreenBtn" title="Fullscreen" role="button" aria-label="Toggle Fullscreen">&#x26F6;</span>
+    <a id="downloadBtn" title="Download" role="button" aria-label="Download Image" download><svg style="vertical-align:middle;fill:var(--primary-color);" xmlns="http://www.w3.org/2000/svg" height="28" viewBox="0 0 24 24" width="28"><path d="M5 20h14v-2H5v2zm7-18L5.33 9.5h3.67V15h4v-5.5h3.67L12 2z"/></svg></a>
+  </div>
+
+  <script>
+    const gallery = document.getElementById('gallery');
+    const filterBtns = document.querySelectorAll('.filter-btns button');
+    const colorFilterBtns = document.querySelectorAll('.color-filter button');
+    const randomizeBtn = document.getElementById('randomizeBtn');
+    const searchInput = document.getElementById('searchInput');
+    const lightboxOverlay = document.getElementById('lightboxOverlay');
+    const lightboxImage = document.getElementById('lightboxImage');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+    const imageInfo = document.getElementById('imageInfo');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    let slideshowInterval = null;
+const slideshowBtn = document.getElementById('slideshowBtn');
+const darkModeBtn = document.getElementById('darkModeBtn');
+const helpBtn = document.getElementById('helpBtn');
+
+// Slideshow toggle
+slideshowBtn.addEventListener('click', () => {
+  if(slideshowInterval) {
+    clearInterval(slideshowInterval);
+    slideshowInterval = null;
+    slideshowBtn.textContent = '▶'; // Play symbol
+    slideshowBtn.title = 'Play Slideshow';
+  } else {
+    slideshowInterval = setInterval(() => {
+      navigateLightbox('next');
+    }, 3000);
+    slideshowBtn.textContent = '⏸'; // Pause symbol
+    slideshowBtn.title = 'Pause Slideshow';
+  }
+});
+
+// Dark mode toggle
+darkModeBtn.addEventListener('click', () => {
+  document.body.classList.toggle('dark-mode');
+  let isDark = document.body.classList.contains('dark-mode');
+  localStorage.setItem('darkMode', isDark);
+});
+
+// Load saved dark mode
+if(localStorage.getItem('darkMode') === 'true') {
+  document.body.classList.add('dark-mode');
+}
+
+// Help overlay (simple alert or better UI can be added)
+helpBtn.addEventListener('click', () => {
+  alert(`Keyboard shortcuts:\n
+Arrow Right: Next Image\n
+Arrow Left: Previous Image\n
+Escape: Close Lightbox\n
+F: Toggle Fullscreen\n
+S: Toggle Slideshow\n
+D: Download Image`);
+});
+
+// Keyboard shortcuts for new features
+document.addEventListener('keydown', (e) => {
+  if(lightboxOverlay.classList.contains('active')){
+    if(e.key.toLowerCase() === 's') {
+      slideshowBtn.click();
+    } else if(e.key.toLowerCase() === 'f') {
+      fullscreenBtn.click();
+    } else if(e.key.toLowerCase() === 'd') {
+      downloadBtn.click();
+    }
+  }
+});
+
+
+    let currentIndex = 0;
+    let filteredItems = [];
+    let currentColorFilter = 'normal';
+    let fullscreenActive = false;
+
+    // Image data array with title, src, category
+    const imagesData = [
+  // ...previous 42 images omitted here for brevity...
+  {category:"nature", src:"https://picsum.photos/id/1018/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/1015/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/1011/400/300"},
+  {category:"animals",  src:"https://picsum.photos/id/1025/400/300"},
+  {category:"animals",  src:"https://picsum.photos/id/1027/400/300"},
+  {category:"architecture",  src:"https://picsum.photos/id/1031/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/1056/400/300"},
+  {category:"architecture",  src:"https://picsum.photos/id/1043/400/300"},
+  {category:"technology",  src:"https://picsum.photos/id/1080/400/300"},
+  {category:"technology",  src:"https://picsum.photos/id/1084/400/300"},
+  {category:"technology",  src:"https://picsum.photos/id/1081/400/300"},
+  {category:"animals",  src:"https://picsum.photos/id/1062/400/300"},
+  {category:"nature",  src:"https://picsum.photos/id/1035/400/300"},
+  {category:"nature",  src:"https://picsum.photos/id/1049/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/1074/400/300"},
+  {category:"architecture",  src:"https://picsum.photos/id/1051/400/300"},
+ // {category:"technology", title:"Smartwatch", src:"https://picsum.photos/id/1098/400/300"},
+  {category:"animals",  src:"https://picsum.photos/id/1070/400/300"},
+  {category:"nature",  src:"https://picsum.photos/id/1060/400/300"},
+  {category:"architecture",  src:"https://picsum.photos/id/1063/400/300"},
+ // {category:"technology", title:"Gaming Setup", src:"https://picsum.photos/id/1100/400/300"},
+  {category:"nature",  src:"https://picsum.photos/id/1021/400/300"},
+  {category:"people",  src:"https://picsum.photos/id/237/400/300"},
+  {category:"people",  src:"https://picsum.photos/id/238/400/300"},
+  {category:"people",  src:"https://picsum.photos/id/239/400/300"},
+  {category:"people",  src:"https://picsum.photos/id/240/400/300"},
+  {category:"nature",  src:"https://picsum.photos/id/241/400/300"},
+  {category:"architecture",  src:"https://picsum.photos/id/242/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/243/400/300"},
+  {category:"people", src:"https://picsum.photos/id/244/400/300"},
+  //{category:"animals", title:"Arching Cat", src:"https://picsum.photos/id/245/400/300"},
+ // {category:"nature", title:"Sunflower Field", src:"https://picsum.photos/id/246/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/247/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/248/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/249/400/300"},
+  {category:"people", src:"https://picsum.photos/id/250/400/300"},
+  {category:"people", src:"https://picsum.photos/id/251/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/252/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/253/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/254/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/255/400/300"},
+  {category:"people", src:"https://picsum.photos/id/256/400/300"},
+
+  // 50 new images start here
+  {category:"nature", src:"https://picsum.photos/id/400/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/401/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/402/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/403/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/404/400/300"},
+  {category:"people", src:"https://picsum.photos/id/405/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/406/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/407/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/408/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/409/400/300"},
+  {category:"people", src:"https://picsum.photos/id/410/400/300"},
+
+  {category:"nature", src:"https://picsum.photos/id/411/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/412/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/413/400/300"},
+  //{category:"architecture", src:"https://picsum.photos/id/414/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/415/400/300"},
+  {category:"people", src:"https://picsum.photos/id/416/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/417/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/418/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/419/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/420/400/300"},
+  {category:"people", src:"https://picsum.photos/id/421/400/300"},
+
+//  {category:"nature", src:"https://picsum.photos/id/422/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/423/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/424/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/425/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/426/400/300"},
+  {category:"people", src:"https://picsum.photos/id/427/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/428/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/429/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/430/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/431/400/300"},
+  {category:"people", src:"https://picsum.photos/id/432/400/300"},
+
+  {category:"nature", src:"https://picsum.photos/id/433/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/434/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/435/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/436/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/437/400/300"},
+  //{category:"people", src:"https://picsum.photos/id/438/400/300"},
+  {category:"nature", src:"https://picsum.photos/id/439/400/300"},
+  {category:"animals", src:"https://picsum.photos/id/440/400/300"},
+  {category:"architecture", src:"https://picsum.photos/id/441/400/300"},
+  {category:"technology", src:"https://picsum.photos/id/442/400/300"},
+  {category:"people", src:"https://picsum.photos/id/443/400/300"},
+];
+
+    function createGallery() {
+      gallery.innerHTML = '';
+      imagesData.forEach(({category, title, src}) => {
+        const item = document.createElement('div');
+        item.className = 'gallery-item';
+        item.setAttribute('data-category', category);
+        item.title = title;
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = title;
+        img.loading = 'lazy';
+
+        const caption = document.createElement('div');
+        caption.className = 'caption';
+        caption.textContent = title;
+
+        item.appendChild(img);
+        item.appendChild(caption);
+        gallery.appendChild(item);
+      });
+    }
+
+    function filterGallery(category) {
+      const items = gallery.querySelectorAll('.gallery-item');
+      filteredItems = [];
+      items.forEach(item => {
+        if(category === 'all' || item.dataset.category === category) {
+          item.style.display = '';
+          filteredItems.push(item);
+        } else {
+          item.style.display = 'none';
+        }
+      });
+      filterBtns.forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`.filter-btns button[data-filter="${category}"]`).classList.add('active');
+      applySearchFilter(searchInput.value.trim().toLowerCase());
+    }
+
+    function applySearchFilter(searchTerm) {
+      filteredItems = filteredItems.filter(item => {
+        if(!searchTerm) {
+          item.style.display = '';
+          return true;
+        }
+        const title = item.title.toLowerCase();
+        const match = title.includes(searchTerm);
+        item.style.display = match ? '' : 'none';
+        return match;
+      });
+    }
+
+    function showLightbox(index) {
+      currentIndex = index;
+      if(filteredItems.length === 0) return;
+      const item = filteredItems[currentIndex];
+      const img = item.querySelector('img');
+      lightboxImage.src = img.src;
+      lightboxImage.alt = img.alt;
+      lightboxCaption.textContent = item.title || '';
+      applyColorFilter();
+      updateImageInfo(img);
+      lightboxOverlay.classList.add('active');
+    }
+
+    function hideLightbox() {
+      lightboxOverlay.classList.remove('active');
+      lightboxImage.src = '';
+      lightboxCaption.textContent = '';
+      imageInfo.textContent = '';
+      exitFullscreenIfActive();
+    }
+
+    function navigateLightbox(direction) {
+      if(filteredItems.length === 0) return;
+      if(direction === 'next') {
+        currentIndex = (currentIndex + 1) % filteredItems.length;
+      } else if(direction === 'prev') {
+        currentIndex = (currentIndex - 1 + filteredItems.length) % filteredItems.length;
+      }
+      showLightbox(currentIndex);
+    }
+
+    function setupGalleryClicks() {
+      gallery.querySelectorAll('.gallery-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const filteredIndex = filteredItems.indexOf(item);
+          if(filteredIndex >= 0) {
+            showLightbox(filteredIndex);
+          }
+        });
+      });
+    }
+
+    function applyColorFilter() {
+      if(currentColorFilter === 'grayscale') {
+        lightboxImage.style.filter = 'grayscale(100%)';
+      } else {
+        lightboxImage.style.filter = 'none';
+      }
+    }
+
+    function shuffleGallery() {
+      const elementsArray = Array.from(filteredItems);
+      for(let i = elementsArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [elementsArray[i], elementsArray[j]] = [elementsArray[j], elementsArray[i]];
+      }
+      elementsArray.forEach(el => gallery.appendChild(el));
+    }
+
+    function updateImageInfo(img) {
+      // Load natural image size for resolution info
+      const image = new Image();
+      image.src = img.src;
+      image.onload = () => {
+        imageInfo.textContent = Resolution;{image.naturalWidth}{image.naturalHeight} px | `Category: ${filteredItems[currentIndex].dataset.category}`;
+      };
+    }
+
+    function toggleFullscreen() {
+      if(!document.fullscreenElement) {
+        lightboxOverlay.requestFullscreen().catch(e => console.error(e));
+        fullscreenActive = true;
+      } else {
+        document.exitFullscreen().catch(e => console.error(e));
+        fullscreenActive = false;
+      }
+    }
+
+    function exitFullscreenIfActive() {
+      if(document.fullscreenElement) {
+        document.exitFullscreen().catch(e => console.error(e));
+        fullscreenActive = false;
+      }
+    }
+
+    // Download current image
+    function downloadImage() {
+      if(!filteredItems[currentIndex]) return;
+      const link = downloadBtn;
+      link.href = filteredItems[currentIndex].querySelector('img').src;
+      link.download = filteredItems[currentIndex].title || 'image';
+      link.click();
+    }
+
+    // Event listeners
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => filterGallery(btn.dataset.filter));
+    });
+
+    colorFilterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        colorFilterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentColorFilter = btn.dataset.color;
+        applyColorFilter();
+      });
+    });
+
+    randomizeBtn.addEventListener('click', shuffleGallery);
+
+    searchInput.addEventListener('input', e => {
+      applySearchFilter(e.target.value.trim().toLowerCase());
+    });
+
+    prevBtn.addEventListener('click', () => navigateLightbox('prev'));
+    nextBtn.addEventListener('click', () => navigateLightbox('next'));
+    closeBtn.addEventListener('click', hideLightbox);
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    downloadBtn.addEventListener('click', downloadImage);
+
+    lightboxOverlay.addEventListener('click', e => {
+      if(e.target === lightboxOverlay) {
+        hideLightbox();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if(lightboxOverlay.classList.contains('active')) {
+        if(e.key === 'ArrowRight') navigateLightbox('next');
+        else if(e.key === 'ArrowLeft') navigateLightbox('prev');
+        else if(e.key === 'Escape') hideLightbox();
+      }
+    });
+
+    // Initialize
+    createGallery();
+    filterGallery('all');
+    setupGalleryClicks();
+  </script>
+</body>
+</html>
